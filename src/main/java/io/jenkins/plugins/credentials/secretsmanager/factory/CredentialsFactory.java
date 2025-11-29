@@ -10,6 +10,7 @@ import com.cloudbees.plugins.credentials.common.StandardCredentials;
 import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.util.Secret;
 import io.jenkins.plugins.credentials.secretsmanager.Messages;
+import io.jenkins.plugins.credentials.secretsmanager.factory.aws.AwsCredentials;
 import io.jenkins.plugins.credentials.secretsmanager.factory.certificate.AwsCertificateCredentials;
 import io.jenkins.plugins.credentials.secretsmanager.factory.file.AwsFileCredentials;
 import io.jenkins.plugins.credentials.secretsmanager.factory.ssh_user_private_key.AwsSshUserPrivateKey;
@@ -39,6 +40,7 @@ public abstract class CredentialsFactory {
     public static Optional<StandardCredentials> create(String arn, String name, String description, Map<String, String> tags, AWSSecretsManager client) {
         final String type = tags.getOrDefault(Tags.type, "");
         final String username = tags.getOrDefault(Tags.username, "");
+        final String accessKey = tags.getOrDefault(Tags.accessKey, "");
         final String filename = tags.getOrDefault(Tags.filename, name);
 
         switch (type) {
@@ -52,6 +54,8 @@ public abstract class CredentialsFactory {
                 return Optional.of(new AwsCertificateCredentials(name, description, new SecretBytesSupplier(client, arn)));
             case Type.file:
                 return Optional.of(new AwsFileCredentials(name, description, filename, new SecretBytesSupplier(client, arn)));
+            case Type.aws:
+                return Optional.of(new AwsCredentials(name, description, new SecretSupplier(client, arn), accessKey));
             default:
                 return Optional.empty();
         }
